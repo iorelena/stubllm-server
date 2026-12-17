@@ -54,6 +54,19 @@ test("chat completion uses the matched rule", async () => {
   });
 });
 
+test("malformed bodies are rejected", async () => {
+  await withServer(async (base) => {
+    const response = await fetch(`${base}/v1/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{not json",
+    });
+    assert.equal(response.status, 400);
+    const payload = (await response.json()) as { error: { type: string } };
+    assert.equal(payload.error.type, "invalid_request_error");
+  });
+});
+
 test("the same prompt always picks the same reply", () => {
   const first = pickReply(FIXTURES, "where is my refund", "stub-llm-1");
   const second = pickReply(FIXTURES, "where is my refund", "stub-llm-1");
